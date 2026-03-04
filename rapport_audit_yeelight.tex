@@ -1,0 +1,1397 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{tcolorbox}
+
+% ============================================================
+% CONFIGURATION
+% ============================================================
+\geometry{
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.5cm,
+    right=2.5cm
+}
+
+% Couleurs
+\definecolor{hepiaRed}{RGB}{200, 30, 50}
+\definecolor{darkblue}{RGB}{0, 51, 102}
+\definecolor{sevHigh}{RGB}{255, 153, 0}
+\definecolor{sevMedium}{RGB}{0, 123, 255}
+\definecolor{sevLow}{RGB}{40, 167, 69}
+\definecolor{codebackground}{RGB}{245, 245, 245}
+
+% Configuration des listings
+\lstset{
+    backgroundcolor=\color{codebackground},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    showstringspaces=false,
+    tabsize=2,
+    xleftmargin=2em,
+    framexleftmargin=1.5em
+}
+
+% Hyperref configuration
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    urlcolor=darkblue,
+    citecolor=darkblue,
+    pdftitle={Rapport d'Audit de Sécurité - Xiaomi Yeelight Color Bulb},
+    pdfauthor={Étudiant HEPIA},
+    pdfsubject={Audit de sécurité firmware IoT},
+    bookmarks=true,
+    bookmarksnumbered=true
+}
+
+% En-tête et pied de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Audit Yeelight -- HEPIA-AUD-2025-001}}
+\fancyhead[R]{\small\textit{Rapport d'audit de sécurité}}
+\fancyfoot[C]{\thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Style des sections
+\titleformat{\section}
+    {\normalfont\Large\bfseries\color{darkblue}}
+    {\thesection}{1em}{}
+\titleformat{\subsection}
+    {\normalfont\large\bfseries\color{darkblue}}
+    {\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+    {\normalfont\normalsize\bfseries}
+    {\thesubsubsection}{1em}{}
+
+% ============================================================
+% DOCUMENT
+% ============================================================
+\begin{document}
+
+% ============================================================
+% PAGE DE GARDE
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+
+    {\Large\textbf{LABORATOIRE D'AUDIT DE SÉCURITÉ}}\\[0.3cm]
+    {\large HEPIA -- Genève}\\[0.3cm]
+    {\small Haute école du paysage, d'ingénierie et d'architecture}
+
+    \vspace{1.5cm}
+
+    \rule{\textwidth}{1.5pt}\\[0.5cm]
+    {\Huge\textbf{RAPPORT D'AUDIT}}\\[0.2cm]
+    {\Huge\textbf{DE SÉCURITÉ IoT}}\\[0.5cm]
+    \rule{\textwidth}{1.5pt}
+
+    \vspace{1cm}
+
+    {\LARGE\textbf{Firmware Xiaomi Yeelight Color Bulb}}\\[0.3cm]
+    {\Large Analyse de vulnérabilités}
+
+    \vspace{2cm}
+
+    \begin{tabular}{@{}ll@{}}
+        \textbf{Auditeur :} & Étudiant HEPIA \\[0.5cm]
+        \textbf{Encadrant :} & Professeur Audit SI \\
+                            & Département TIC \\
+                            & HEPIA Genève \\[0.5cm]
+        \textbf{Numéro de dossier :} & HEPIA-AUD-2025-001 \\[0.5cm]
+        \textbf{Type d'audit :} & Analyse de firmware (boîte noire) \\[0.3cm]
+        \textbf{Date de l'audit :} & 30 décembre 2025 \\[0.3cm]
+        \textbf{Version du rapport :} & 1.0 \\
+    \end{tabular}
+
+    \vfill
+
+    \begin{tcolorbox}[colback=red!10, colframe=red!50!black, width=0.9\textwidth]
+    \centering
+    \textbf{CLASSIFICATION : CONFIDENTIEL}\\
+    Ce document contient des informations sensibles sur des vulnérabilités de sécurité.\\
+    Distribution restreinte au cadre académique.
+    \end{tcolorbox}
+
+\end{titlepage}
+
+% ============================================================
+% TABLE DES MATIÈRES
+% ============================================================
+\setcounter{tocdepth}{3}
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECTION 1 : RÉSUMÉ EXÉCUTIF
+% ============================================================
+\section{Résumé exécutif}
+
+\subsection{Contexte}
+
+Le présent audit a été réalisé dans le cadre du cours d'Audit des Systèmes d'Information à HEPIA. L'objectif était d'analyser le firmware d'une ampoule connectée Xiaomi Yeelight Color Bulb afin d'identifier les vulnérabilités de sécurité et d'évaluer la posture globale de sécurité de l'appareil.
+
+Les ampoules connectées représentent un segment important de l'Internet des Objets (IoT) domestique. Leur compromission peut avoir des conséquences allant de l'espionnage (via le réseau WiFi) à l'utilisation comme point de pivot pour attaquer d'autres appareils du réseau.
+
+\subsection{Cible analysée}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Caractéristique} & \textbf{Valeur} \\
+\midrule
+Produit & Xiaomi Yeelight Color Bulb \\
+Identifiant & yeelink.light.color1 \\
+Fichier analysé & ampoule\_firmware\_marvel.bin \\
+Taille & 312\,284 octets (305 Ko) \\
+SoC & Marvell MW300 (ARM Cortex-M4) \\
+Date de build & 24 octobre 2017 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Top 5 des risques identifiés}
+
+\begin{enumerate}
+    \item \textbf{Mise à jour OTA via HTTP} -- Permet une attaque Man-in-the-Middle pour injecter un firmware malveillant compromettant totalement l'appareil.
+
+    \item \textbf{Interface JTAG non désactivée} -- Permet l'extraction complète du firmware et des credentials WiFi via un accès physique.
+
+    \item \textbf{Credentials WiFi stockés en clair} -- Les identifiants du réseau domestique sont extractibles de la mémoire Flash.
+
+    \item \textbf{Fuite WiFi lors du SmartConnect} -- Le processus de configuration initiale expose les credentials à cause d'un chiffrement faible.
+
+    \item \textbf{Contrôle LAN non chiffré} -- Tout attaquant sur le réseau local peut contrôler l'appareil sans authentification.
+\end{enumerate}
+
+\subsection{État global de sécurité}
+
+\begin{tcolorbox}[colback=red!20, colframe=red!50!black]
+\centering
+\textbf{\Large ÉVALUATION GLOBALE : INSUFFISANT}\\[0.3cm]
+Le firmware présente des failles de sécurité fondamentales qui compromettent\\
+la confidentialité, l'intégrité et la disponibilité de l'appareil.
+\end{tcolorbox}
+
+\begin{center}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Sévérité} & \textbf{Nombre} & \textbf{Exemples} \\
+\hline
+\textcolor{sevHigh}{ÉLEVÉE} & 4 & OTA HTTP, JTAG, WiFi plaintext, SmartConnect \\
+\hline
+\textcolor{sevMedium}{MOYENNE} & 4 & LAN Control, miio\_default, commandes, obsolète \\
+\hline
+\textbf{TOTAL} & \textbf{8} & \\
+\hline
+\end{tabular}
+\end{center}
+
+\newpage
+
+% ============================================================
+% SECTION 2 : PÉRIMÈTRE ET HYPOTHÈSES
+% ============================================================
+\section{Périmètre et hypothèses}
+
+\subsection{Éléments dans le scope}
+
+L'audit couvre les éléments suivants :
+
+\begin{itemize}
+    \item \textbf{Analyse statique du firmware} -- Extraction et analyse des chaînes de caractères, structures binaires, et patterns de code.
+
+    \item \textbf{Identification du produit} -- Confirmation que le fichier correspond bien au firmware Xiaomi Yeelight via les identifiants internes.
+
+    \item \textbf{Recherche de credentials} -- Identification de mots de passe hardcodés, tokens, clés API, et certificats.
+
+    \item \textbf{Analyse des protocoles} -- Identification des protocoles réseau utilisés (HTTP, SSDP, miIO) et de leurs faiblesses.
+
+    \item \textbf{Reverse engineering} -- Désassemblage ARM Thumb-2 avec radare2 pour identifier les fonctions critiques.
+
+    \item \textbf{Recherche de vulnérabilités publiées} -- Consultation des CVE et publications de sécurité existantes.
+\end{itemize}
+
+\subsection{Éléments hors scope}
+
+Les éléments suivants n'ont pas été analysés :
+
+\begin{itemize}
+    \item \textbf{Test sur appareil physique} -- Aucun appareil n'était disponible pour des tests dynamiques.
+
+    \item \textbf{Exploitation active} -- Les vulnérabilités n'ont pas été exploitées en conditions réelles.
+
+    \item \textbf{Analyse hardware} -- Le PCB, les interfaces JTAG/UART, et les composants physiques n'ont pas été examinés directement.
+
+    \item \textbf{Interception réseau} -- Aucune capture de trafic n'a été réalisée.
+
+    \item \textbf{Application mobile} -- L'application Yeelight n'a pas été analysée.
+\end{itemize}
+
+\subsection{Contraintes}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Contrainte} & \textbf{Description} \\
+\midrule
+Temps & Analyse réalisée en une session (~4 heures) \\
+Accès & Firmware uniquement (pas d'appareil physique) \\
+Outils & Outils open-source (binwalk, strings, radare2) \\
+Format & Firmware monolithique RTOS (pas de système de fichiers) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hypothèses de test}
+
+Pour évaluer l'impact des vulnérabilités, les hypothèses suivantes ont été retenues :
+
+\begin{enumerate}
+    \item \textbf{Attaquant réseau local} -- L'attaquant a accès au même réseau WiFi que l'appareil (voisin, visiteur, collègue).
+
+    \item \textbf{Capacité MITM} -- L'attaquant peut intercepter le trafic réseau (ARP spoofing, rogue AP).
+
+    \item \textbf{Attaquant physique} -- Pour les vulnérabilités hardware, l'attaquant a un accès physique temporaire à l'appareil (cambrioleur, technicien malveillant).
+
+    \item \textbf{Firmware non modifié} -- Le firmware analysé est celui d'origine, non altéré par un tiers.
+\end{enumerate}
+
+\newpage
+
+% ============================================================
+% SECTION 3 : MÉTHODOLOGIE
+% ============================================================
+\section{Méthodologie}
+
+\subsection{Références normatives}
+
+L'audit s'appuie sur les référentiels de sécurité suivants :
+
+\begin{itemize}
+    \item \textbf{OWASP IoT Top 10 (2018)} -- Top 10 des vulnérabilités IoT, utilisé pour classifier les findings.
+
+    \item \textbf{PTES} -- Penetration Testing Execution Standard, pour la méthodologie d'audit.
+
+    \item \textbf{NIST SP 800-183} -- Networks of Things, pour les bonnes pratiques IoT.
+
+    \item \textbf{NIST SP 800-53} -- Security and Privacy Controls, pour les recommandations.
+\end{itemize}
+
+\subsection{Phases de l'audit}
+
+Notre démarche s'articule en six phases :
+
+\textbf{Phase 1 -- Reconnaissance :} Identification du type de firmware via les magic bytes, calcul des empreintes cryptographiques (MD5, SHA256), et identification du produit via les chaînes internes.
+
+\textbf{Phase 2 -- Extraction :} Analyse de la structure avec binwalk, extraction des chaînes de caractères avec \texttt{strings}, et analyse d'entropie pour détecter d'éventuelles sections chiffrées.
+
+\textbf{Phase 3 -- Analyse statique :} Recherche systématique de patterns sensibles : URLs, credentials, protocoles réseau, fonctions dangereuses, et messages d'erreur révélateurs.
+
+\textbf{Phase 4 -- Reverse engineering :} Désassemblage ARM Thumb-2 avec radare2, identification des fonctions API, et analyse des handlers réseau.
+
+\textbf{Phase 5 -- Recherche externe :} Consultation des CVE connues, publications de sécurité (LimitedResults, AV-TEST), et documentation officielle Yeelight.
+
+\textbf{Phase 6 -- Documentation :} Rédaction du rapport avec preuves reproductibles, classification OWASP, et recommandations.
+
+\subsection{Outils utilisés}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}llp{7cm}@{}}
+\toprule
+\textbf{Outil} & \textbf{Version} & \textbf{Usage} \\
+\midrule
+file & GNU coreutils & Identification du type de fichier \\
+xxd & vim 9.0 & Analyse hexadécimale de l'en-tête \\
+md5sum/sha256sum & GNU coreutils & Calcul des empreintes cryptographiques \\
+strings & GNU binutils & Extraction des chaînes de caractères \\
+binwalk & 2.3.4 & Analyse de structure et d'entropie \\
+radare2 & 5.8.8 & Désassemblage ARM Thumb-2 \\
+nslookup & bind9 & Résolution DNS des serveurs OTA \\
+grep/sort & GNU coreutils & Filtrage et analyse des résultats \\
+\bottomrule
+\end{tabular}
+\caption{Outils forensiques utilisés sur Ubuntu 24.04 LTS}
+\end{table}
+
+\subsection{Environnement d'analyse}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Caractéristique} & \textbf{Valeur} \\
+\midrule
+Système d'exploitation & Ubuntu 24.04.1 LTS (Linux 6.14.0) \\
+Architecture & x86\_64 \\
+Date de l'analyse & 30 décembre 2025 \\
+Répertoire de travail & /home/riad/hepia/audit/ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% ============================================================
+% SECTION 4 : TRAÇABILITÉ
+% ============================================================
+\section{Traçabilité}
+
+\subsection{Pièce analysée}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Pièce} & \textbf{Description} & \textbf{Taille} \\
+\midrule
+ampoule\_firmware\_marvel.bin & Firmware Marvell MW300 & 312\,284 octets \\
+\bottomrule
+\end{tabular}
+\caption{Fichier analysé}
+\end{table}
+
+\subsection{Vérification d'intégrité}
+
+Les empreintes cryptographiques ont été calculées pour garantir la traçabilité :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Algorithme} & \textbf{Valeur} \\
+\midrule
+MD5 & \texttt{c2fdb10bfb0501ebfc1c3239cd682f85} \\
+SHA256 & \texttt{24f576f43c56c2438a8484e49e59d4240011825313974a7bffe1f735ae711721} \\
+\bottomrule
+\end{tabular}
+\caption{Empreintes cryptographiques du firmware}
+\end{table}
+
+\textbf{Commandes utilisées :}
+\begin{lstlisting}[language=bash]
+$ md5sum ampoule_firmware_marvel.bin
+c2fdb10bfb0501ebfc1c3239cd682f85  ampoule_firmware_marvel.bin
+
+$ sha256sum ampoule_firmware_marvel.bin
+24f576f43c56c2438a8484e49e59d4240011825313974a7bffe1f735ae711721  ampoule_firmware_marvel.bin
+\end{lstlisting}
+
+\subsection{Identification du firmware}
+
+\subsubsection{Analyse du magic header}
+
+\begin{lstlisting}[language=bash]
+$ xxd ampoule_firmware_marvel.bin | head -5
+00000000: 4d52 564c 7bf1 9c2e 3a43 3b5a 0300 0000  MRVL{...:C;Z....
+00000010: d932 001f 0200 0000 c800 0000 1032 0000  .2...........2..
+00000020: 0000 1000 cf57 66bc 0200 0000 d832 0000  .....Wf......2..
+00000030: 987d 0400 d832 001f 45bd bffc 0200 0000  .}...2..E.......
+00000040: 70b0 0400 6c13 0000 4000 0020 cbad 1d81  p...l...@.. ....
+\end{lstlisting}
+
+\textbf{Interprétation :}
+\begin{itemize}
+    \item Offset 0x00 : \texttt{4D 52 56 4C} = ``MRVL'' -- Magic number Marvell
+    \item Le fichier \texttt{file} retourne ``data'' car c'est un format propriétaire non reconnu
+    \item Le SoC est un Marvell MW300, utilisé dans de nombreux appareils IoT WiFi
+\end{itemize}
+
+\subsubsection{Confirmation du produit}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -iE "(yeelight|yeelink)"
+yeelink.light.color1
+Location: yeelight://%s:%d
+\end{lstlisting}
+
+\textbf{Conclusion :} Le firmware est confirmé comme étant celui de la \textbf{Xiaomi Yeelight Color Bulb} (identifiant produit : yeelink.light.color1).
+
+\newpage
+
+% ============================================================
+% SECTION 5 : ANALYSE DÉTAILLÉE
+% ============================================================
+\section{Analyse détaillée}
+
+Cette section présente le déroulement complet de l'analyse, incluant les commandes exécutées, les résultats obtenus, et leur interprétation.
+
+\subsection{Analyse de structure avec binwalk}
+
+\subsubsection{Commande exécutée}
+
+\begin{lstlisting}[language=bash]
+$ binwalk ampoule_firmware_marvel.bin
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+268596        0x41934         Base64 standard index table
+275829        0x43575         Neighborly text, "neighborP."
+280768        0x448C0         xz compressed data
+285422        0x45AEE         xz compressed data
+303243        0x4A08B         xz compressed data
+303264        0x4A0A0         SHA256 hash constants, little endian
+304196        0x4A444         CRC32 polynomial table, little endian
+\end{lstlisting}
+
+\subsubsection{Interprétation}
+
+\begin{itemize}
+    \item \textbf{Base64 table} (0x41934) : Utilisée pour l'encodage/décodage Base64 dans le protocole miIO.
+
+    \item \textbf{Données xz} (0x448C0, 0x45AEE, 0x4A08B) : \textcolor{red}{FAUX POSITIFS}. L'analyse manuelle révèle que le magic xz (\texttt{FD 37 7A 58 5A 00}) apparaît dans des chaînes ASCII :
+\end{itemize}
+
+\begin{lstlisting}[language=bash]
+$ xxd ampoule_firmware_marvel.bin | grep "448c0"
+000448c0: fd37 7a58 5a00 5b25 735d 2573 5769 4669  .7zXZ.[%s]%sWiFi
+\end{lstlisting}
+
+Le texte est en réalité ``[%s]\%sWiFi...'' -- pas des données compressées.
+
+\begin{itemize}
+    \item \textbf{SHA256 constants} (0x4A0A0) : Table de constantes pour le calcul SHA256.
+    \item \textbf{CRC32 polynomial} (0x4A444) : Table pour les checksums CRC32.
+\end{itemize}
+
+\textbf{Conclusion :} Le firmware est un blob monolithique sans système de fichiers. C'est typique des firmwares RTOS embarqués.
+
+\subsubsection{Analyse d'entropie}
+
+\begin{lstlisting}[language=bash]
+$ binwalk -E ampoule_firmware_marvel.bin | head -10
+
+DECIMAL       HEXADECIMAL     ENTROPY
+--------------------------------------------------------------------------------
+0             0x0             Falling entropy edge (0.697538)
+27648         0x6C00          Falling entropy edge (0.828856)
+304128        0x4A400         Rising entropy edge (0.962803)
+\end{lstlisting}
+
+\textbf{Interprétation :}
+\begin{itemize}
+    \item Entropie moyenne : $\sim$0.82 -- Code compilé non chiffré
+    \item Pic à 0.96 autour de 0x4A400 : Tables SHA256/CRC32 (données à haute entropie)
+    \item \textbf{Le firmware n'est pas chiffré}, l'analyse statique est possible
+\end{itemize}
+
+\subsection{Recherche de serveurs OTA}
+
+\subsubsection{Identification des domaines}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -iE "(\.com|\.cn|\.io)" | sort -u
+.mi-img.com
+.xiaomi.com
+ot.io.mi.com
+ott.io.mi.com
+\end{lstlisting}
+
+\subsubsection{Résolution DNS}
+
+\begin{lstlisting}[language=bash]
+$ nslookup ot.io.mi.com
+Server:    127.0.0.53
+Address:   127.0.0.53#53
+
+Non-authoritative answer:
+Name:  ot.io.mi.com
+Address: 20.47.118.125
+\end{lstlisting}
+
+\textbf{Observation :} Le serveur OTA \texttt{ot.io.mi.com} est hébergé sur Microsoft Azure (20.47.118.125).
+
+\subsubsection{Recherche des protocoles de mise à jour}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -iE "(update|ota|http)"
+Usage: updatefw <url_str>
+Usage: updatewififw <url_str>
+http://
+https://
+http recv error/timeout, %d
+[rfget] Firmware update failed
+[rfget] Firmware update succeeded
+\end{lstlisting}
+
+\textbf{Problème identifié :} Les commandes \texttt{updatefw} et \texttt{updatewififw} acceptent une URL en paramètre. La présence de \texttt{http://} et le fichier source \texttt{d0\_watcher\_httpc.c} (HTTP client) indiquent que les mises à jour transitent en clair.
+
+\subsection{Recherche de SSL/TLS}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -iE "(ssl|tls|cert|x509|pem)"
+# Aucun resultat
+\end{lstlisting}
+
+\textbf{Problème critique :} \textcolor{red}{AUCUNE référence à SSL/TLS, certificats X.509, ou bibliothèques cryptographiques (OpenSSL, mbedTLS, wolfSSL)}. Le firmware ne valide pas l'authenticité des serveurs.
+
+\subsection{Recherche de credentials}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -iE "(password|passwd|key|token)"
+"token":"
+psm_key
+ot_token
+passwd
+ARG: <"ssid"> <"passwd">
+\end{lstlisting}
+
+\textbf{Éléments sensibles identifiés :}
+\begin{itemize}
+    \item \texttt{psm\_key} : Clé stockée dans le Persistent Storage Manager
+    \item \texttt{ot\_token} : Token pour les communications OTA
+    \item \texttt{passwd} : Référence aux mots de passe WiFi
+\end{itemize}
+
+\subsection{Identification des fonctions API}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep "JsDlgt" | wc -l
+48
+
+$ strings ampoule_firmware_marvel.bin | grep "JsDlgt" | head -20
+suicide_JsDlgt
+reboot_JsDlgt
+restore_JsDlgt
+ota_JsDlgt
+config_router_JsDlgt
+set_power_JsDlgt
+set_rgb_JsDlgt
+...
+\end{lstlisting}
+
+\textbf{Fonctions dangereuses identifiées :}
+\begin{itemize}
+    \item \texttt{suicide\_JsDlgt} : Peut bricker l'appareil de manière permanente
+    \item \texttt{reboot\_JsDlgt} : Force un redémarrage
+    \item \texttt{restore\_JsDlgt} : Reset aux paramètres d'usine
+    \item \texttt{config\_router\_JsDlgt} : Permet de reconfigurer le WiFi
+\end{itemize}
+
+\subsection{Analyse du protocole JSON-RPC}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -E '^\{.*method.*\}'
+{"method":"miIO.rpc_from","params":{}}
+{"method":"_otc.crash","params":["%s"]}
+{"method":"event.dev_is_reset","params":""}
+\end{lstlisting}
+
+\textbf{Problème :} La méthode \texttt{\_otc.crash} permet de crasher intentionnellement l'appareil. Si le paramètre \texttt{\%s} provient d'une entrée utilisateur non sanitisée, c'est une vulnérabilité de type format string.
+
+\subsection{Mode factory et SSID par défaut}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -i "factory\|miio_default"
+in factory mode, will auto connect to miio_default
+miio_default
+(enter factory mode)
+(exit factory mode)
+\end{lstlisting}
+
+\textbf{Problème :} En mode factory, l'appareil se connecte automatiquement au SSID \texttt{miio\_default} sans authentification. Un attaquant peut créer ce point d'accès pour intercepter le trafic.
+
+\subsection{Analyse radare2}
+
+\begin{lstlisting}[language=bash]
+$ echo 'e asm.arch=arm
+e asm.bits=16
+aaa
+afl | wc -l' | r2 -q ampoule_firmware_marvel.bin
+2001
+\end{lstlisting}
+
+\textbf{Résultat :} radare2 identifie \textbf{2001 fonctions} dans le firmware.
+
+\begin{lstlisting}[language=bash]
+$ echo 'e asm.arch=arm
+e asm.bits=16
+aaa
+izz~suicide' | r2 -q ampoule_firmware_marvel.bin
+5436 0x00042972 0x00042972 14  15  ascii  suicide_JsDlgt
+\end{lstlisting}
+
+La fonction \texttt{suicide\_JsDlgt} est localisée à l'adresse \texttt{0x42972}.
+
+\subsection{Date de build du firmware}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -i "build"
+BUILD TIME: Oct 24 2017 17:16:49
+JENKINS BUILD NUMBER: %d
+\end{lstlisting}
+
+\textbf{Problème critique :} Le firmware date d'\textbf{octobre 2017}, soit \textbf{plus de 7 ans}. Aucune mise à jour de sécurité n'a été appliquée depuis.
+
+\newpage
+
+% ============================================================
+% SECTION 6 : RÉSULTATS TECHNIQUES (FINDINGS)
+% ============================================================
+\section{Résultats techniques}
+
+Cette section présente les 8 vulnérabilités identifiées, classées par sévérité selon le référentiel OWASP IoT Top 10.
+
+% ----- FINDING V1 -----
+\subsection{[ÉLEVÉE] V1 -- Mise à jour OTA via HTTP (MITM possible)}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevHigh}{ÉLEVÉE} \\
+\textbf{OWASP IoT} & I3 -- Insecure Ecosystem Interfaces \\
+\textbf{Localisation} & Protocole OTA, serveur ot.io.mi.com \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Le firmware télécharge les mises à jour via le protocole HTTP non chiffré. L'absence de TLS permet à un attaquant en position Man-in-the-Middle d'intercepter la requête et de substituer le firmware légitime par un firmware malveillant.
+
+\subsubsection{Preuves}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -E "http://|updatefw"
+http://
+Usage: updatefw <url_str>
+Usage: updatewififw <url_str>
+\end{lstlisting}
+
+Le fichier source référencé dans le firmware confirme l'utilisation d'un client HTTP :
+
+\begin{lstlisting}
+miio_app/miio_common/Source/ot/d0_watcher_httpc.c
+\end{lstlisting}
+
+\subsubsection{Scénario d'attaque}
+
+\begin{enumerate}
+    \item L'attaquant se positionne sur le même réseau WiFi que l'ampoule
+    \item Il effectue un ARP spoofing pour intercepter le trafic
+    \item Lors d'une mise à jour (automatique ou manuelle), il intercepte la requête HTTP vers \texttt{ot.io.mi.com}
+    \item Il remplace le firmware légitime par un firmware malveillant
+    \item L'ampoule installe le firmware compromis
+\end{enumerate}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Confidentialité} : ÉLEVÉ -- Accès aux credentials WiFi, possibilité d'espionnage
+    \item \textbf{Intégrité} : ÉLEVÉ -- Firmware compromis, contrôle total de l'appareil
+    \item \textbf{Disponibilité} : ÉLEVÉ -- Possibilité de bricker l'appareil
+\end{itemize}
+
+\subsubsection{Conditions d'exploitation}
+
+\begin{itemize}
+    \item Accès au même réseau WiFi que l'appareil
+    \item Capacité à intercepter le trafic (ARP spoofing, rogue AP)
+    \item Mise à jour initiée (automatique ou par l'utilisateur)
+\end{itemize}
+
+% ----- FINDING V2 -----
+\subsection{[ÉLEVÉE] V2 -- Interface JTAG non désactivée}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevHigh}{ÉLEVÉE} \\
+\textbf{OWASP IoT} & I5 -- Use of Insecure or Outdated Components \\
+\textbf{Source} & LimitedResults (octobre 2018) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+L'interface JTAG du SoC Marvell MW300 est accessible via 5 points de test sur le PCB. Cette interface de debug n'a pas été désactivée en production, permettant un accès complet au système.
+
+\subsubsection{Preuves}
+
+Source : \url{https://limitedresults.com/2018/10/pwn-the-yeelight-dirty/}
+
+\begin{quote}
+``The JTAG interface is exposed through five test points on the PCB. Using a JTAGulator and OpenOCD with an FT2232H adapter, we achieved full debugging access to the Marvell MW300 SoC.''
+\end{quote}
+
+Timeline de divulgation :
+\begin{itemize}
+    \item 16 septembre 2018 : Divulgation à Xiaomi
+    \item 26 septembre 2018 : Xiaomi confirme la vulnérabilité
+    \item 24 octobre 2018 : Publication publique
+\end{itemize}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Confidentialité} : ÉLEVÉ -- Extraction du firmware et des secrets
+    \item \textbf{Intégrité} : ÉLEVÉ -- Modification du code, injection de backdoor
+    \item \textbf{Disponibilité} : ÉLEVÉ -- Contrôle total de l'appareil
+\end{itemize}
+
+\subsubsection{Conditions d'exploitation}
+
+\begin{itemize}
+    \item Accès physique à l'appareil
+    \item Équipement JTAG (FT2232H : $\sim$30 CHF)
+    \item Connaissances en électronique
+\end{itemize}
+
+% ----- FINDING V3 -----
+\subsection{[ÉLEVÉE] V3 -- WiFi credentials stockés en clair}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevHigh}{ÉLEVÉE} \\
+\textbf{OWASP IoT} & I9 -- Insecure Default Settings \\
+\textbf{Source} & LimitedResults (octobre 2018) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Les identifiants WiFi (SSID et mot de passe) sont stockés en texte clair dans la mémoire Flash du SoC. Combinée à V2, cette vulnérabilité permet d'extraire les credentials du réseau domestique.
+
+\subsubsection{Preuves}
+
+Source : \url{https://limitedresults.com/2018/10/pwn-the-yeelight-dirty/}
+
+\begin{quote}
+``The Wi-Fi credentials are stored in plaintext at multiple locations inside the Flash memory address range.''
+\end{quote}
+
+Dans le firmware, on trouve des références au stockage :
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -i "psm"
+psm_key
+psm_set_variable() failed with: %d
+open psm network error
+\end{lstlisting}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Confidentialité} : ÉLEVÉ -- Vol des credentials WiFi
+    \item \textbf{Intégrité} : MOYEN -- Pivot possible vers d'autres appareils
+    \item \textbf{Disponibilité} : MOYEN -- Accès non autorisé au réseau
+\end{itemize}
+
+% ----- FINDING V4 -----
+\subsection{[ÉLEVÉE] V4 -- Fuite WiFi lors du SmartConnect}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevHigh}{ÉLEVÉE} \\
+\textbf{OWASP IoT} & I7 -- Insecure Data Transfer and Storage \\
+\textbf{Source} & OpenMiHome Protocol Research \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Le processus d'initialisation ``SmartConnect'' utilisé pour configurer l'appareil fuite les credentials WiFi à cause d'un chiffrement faible.
+
+\subsubsection{Preuves}
+
+Source : \url{https://github.com/OpenMiHome/mihome-binary-protocol}
+
+\begin{quote}
+``The initialization process ('SmartConnect') leaks the user's WiFi credentials, due to weak encryption.''
+\end{quote}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Confidentialité} : ÉLEVÉ -- Interception des credentials
+    \item \textbf{Intégrité} : MOYEN -- Configuration malveillante
+    \item \textbf{Disponibilité} : FAIBLE -- Prise de contrôle lors de l'installation
+\end{itemize}
+
+% ----- FINDING V5 -----
+\subsection{[MOYENNE] V5 -- Contrôle LAN non chiffré}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevMedium}{MOYENNE} \\
+\textbf{OWASP IoT} & I3 -- Insecure Ecosystem Interfaces \\
+\textbf{Source} & Documentation officielle Yeelight \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Le protocole de contrôle local n'utilise aucun chiffrement. C'est un choix de conception documenté par Yeelight.
+
+\subsubsection{Preuves}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep "239.255.255.250"
+239.255.255.250
+Host: 239.255.255.250:%d
+\end{lstlisting}
+
+Citation officielle Yeelight (\url{https://www.yeelight.com/en_US/developer}) :
+
+\begin{quote}
+``All the discover and control messages defined in this protocol are not encrypted, which means Yeelight devices' security is guaranteed by the router's security level.''
+\end{quote}
+
+\textbf{Protocole :}
+\begin{itemize}
+    \item Découverte : SSDP multicast 239.255.255.250:1982
+    \item Contrôle : TCP port 55443
+    \item Format : JSON non chiffré
+\end{itemize}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Confidentialité} : MOYEN -- Surveillance de l'état
+    \item \textbf{Intégrité} : MOYEN -- Contrôle non autorisé
+    \item \textbf{Disponibilité} : MOYEN -- Perturbation de l'utilisation
+\end{itemize}
+
+% ----- FINDING V6 -----
+\subsection{[MOYENNE] V6 -- SSID miio\_default en mode factory}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevMedium}{MOYENNE} \\
+\textbf{OWASP IoT} & I9 -- Insecure Default Settings \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+En mode factory, l'appareil se connecte automatiquement au SSID ``miio\_default'' sans authentification.
+
+\subsubsection{Preuves}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep "miio_default"
+in factory mode, will auto connect to miio_default
+miio_default
+\end{lstlisting}
+
+\subsubsection{Scénario d'attaque}
+
+\begin{enumerate}
+    \item Créer un point d'accès nommé ``miio\_default''
+    \item Forcer un reset factory (bouton physique ou commande \texttt{restore})
+    \item L'appareil se connecte automatiquement à l'AP malveillant
+    \item Interception totale du trafic
+\end{enumerate}
+
+% ----- FINDING V7 -----
+\subsection{[MOYENNE] V7 -- Commandes dangereuses exposées}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevMedium}{MOYENNE} \\
+\textbf{OWASP IoT} & I1 -- Weak, Guessable, or Hardcoded Passwords \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Le protocole miIO expose des commandes dangereuses permettant de crasher, redémarrer, ou réinitialiser l'appareil.
+
+\subsubsection{Preuves}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep -E "suicide|crash|restore|reboot"
+suicide_JsDlgt
+{"method":"_otc.crash","params":["%s"]}
+restore_JsDlgt
+reboot_JsDlgt
+\end{lstlisting}
+
+\subsubsection{Impact CIA}
+
+\begin{itemize}
+    \item \textbf{Disponibilité} : ÉLEVÉ -- DoS via \texttt{suicide} ou \texttt{\_otc.crash}
+    \item \textbf{Intégrité} : MOYEN -- Reset factory via \texttt{restore}
+\end{itemize}
+
+% ----- FINDING V8 -----
+\subsection{[MOYENNE] V8 -- Firmware obsolète (2017)}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+\toprule
+\textbf{Champ} & \textbf{Contenu} \\
+\midrule
+\textbf{Sévérité} & \textcolor{sevMedium}{MOYENNE} \\
+\textbf{OWASP IoT} & I5 -- Use of Insecure or Outdated Components \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Description}
+
+Le firmware date d'octobre 2017, soit plus de 7 ans sans mise à jour de sécurité.
+
+\subsubsection{Preuves}
+
+\begin{lstlisting}[language=bash]
+$ strings ampoule_firmware_marvel.bin | grep "BUILD TIME"
+BUILD TIME: Oct 24 2017 17:16:49
+\end{lstlisting}
+
+\subsubsection{Impact}
+
+\begin{itemize}
+    \item Vulnérabilités connues non corrigées
+    \item Protocoles potentiellement obsolètes
+    \item MD5 utilisé pour la validation firmware (cryptographiquement faible)
+    \item Pas de support des derniers standards de sécurité
+\end{itemize}
+
+\newpage
+
+% ============================================================
+% SECTION 7 : SYNTHÈSE
+% ============================================================
+\section{Synthèse des vulnérabilités}
+
+\subsection{Tableau récapitulatif}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}clccc@{}}
+\toprule
+\textbf{ID} & \textbf{Vulnérabilité} & \textbf{Sévérité} & \textbf{OWASP} & \textbf{Prérequis} \\
+\midrule
+V1 & OTA via HTTP (MITM) & \textcolor{sevHigh}{ÉLEVÉE} & I3 & Réseau local \\
+V2 & JTAG non désactivé & \textcolor{sevHigh}{ÉLEVÉE} & I5 & Accès physique \\
+V3 & WiFi credentials en clair & \textcolor{sevHigh}{ÉLEVÉE} & I9 & Accès physique \\
+V4 & SmartConnect leak & \textcolor{sevHigh}{ÉLEVÉE} & I7 & Proximité \\
+V5 & LAN Control non chiffré & \textcolor{sevMedium}{MOYENNE} & I3 & Réseau local \\
+V6 & SSID miio\_default & \textcolor{sevMedium}{MOYENNE} & I9 & Proximité \\
+V7 & Commandes dangereuses & \textcolor{sevMedium}{MOYENNE} & I1 & Réseau local \\
+V8 & Firmware obsolète & \textcolor{sevMedium}{MOYENNE} & I5 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Synthèse des 8 vulnérabilités identifiées}
+\end{table}
+
+\subsection{Impact par dimension CIA}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Vulnérabilité} & \textbf{Confidentialité} & \textbf{Intégrité} & \textbf{Disponibilité} \\
+\midrule
+V1 -- OTA HTTP & Élevé & Élevé & Élevé \\
+V2 -- JTAG & Élevé & Élevé & Élevé \\
+V3 -- WiFi plaintext & Élevé & Moyen & Moyen \\
+V4 -- SmartConnect & Élevé & Moyen & Faible \\
+V5 -- LAN Control & Moyen & Moyen & Moyen \\
+V6 -- miio\_default & Moyen & Moyen & Moyen \\
+V7 -- Commandes & Faible & Moyen & Élevé \\
+V8 -- Obsolète & Moyen & Moyen & Moyen \\
+\bottomrule
+\end{tabular}
+\caption{Matrice d'impact CIA}
+\end{table}
+
+\subsection{Ce qui ne va pas -- Analyse critique}
+
+L'analyse révèle des \textbf{défauts de conception fondamentaux} :
+
+\begin{enumerate}
+    \item \textbf{Absence de chiffrement de bout en bout} -- Le firmware ne contient aucune référence à SSL/TLS, OpenSSL, mbedTLS, ou certificats X.509. Toutes les communications (OTA, cloud, LAN) transitent en clair.
+
+    \item \textbf{Sécurité hardware négligée} -- L'interface JTAG n'a pas été désactivée en production. C'est une erreur classique dans l'IoT où la priorité est donnée au time-to-market plutôt qu'à la sécurité.
+
+    \item \textbf{Stockage des secrets non sécurisé} -- Les credentials WiFi sont stockés en plaintext. Un secure element ou un chiffrement avec clé dérivée du hardware aurait été approprié.
+
+    \item \textbf{Validation firmware faible} -- MD5 est utilisé pour la validation (\texttt{file\_md5}), alors que cet algorithme est cryptographiquement cassé depuis 2004.
+
+    \item \textbf{Fonctions de debug en production} -- Les commandes \texttt{suicide}, \texttt{\_otc.crash}, et les modes de test sont présents dans le firmware de production.
+
+    \item \textbf{Absence de mises à jour} -- Le firmware date de 2017 et n'a pas été mis à jour depuis plus de 7 ans.
+\end{enumerate}
+
+\newpage
+
+% ============================================================
+% SECTION 8 : RECOMMANDATIONS
+% ============================================================
+\section{Recommandations}
+
+\subsection{Corrections immédiates (priorité haute)}
+
+\begin{enumerate}
+    \item \textbf{Forcer HTTPS pour les mises à jour OTA}
+    \begin{itemize}
+        \item Implémenter TLS 1.2+ avec validation stricte de certificat
+        \item Utiliser le certificate pinning pour les serveurs Xiaomi
+        \item Rejeter les connexions avec des certificats invalides ou expirés
+    \end{itemize}
+
+    \item \textbf{Désactiver l'interface JTAG en production}
+    \begin{itemize}
+        \item Fusionner les bits de verrouillage JTAG (eFuse)
+        \item Supprimer les points de test du PCB dans les révisions futures
+        \item Implémenter une authentification JTAG si le debug est nécessaire
+    \end{itemize}
+
+    \item \textbf{Chiffrer les credentials WiFi stockés}
+    \begin{itemize}
+        \item Utiliser AES-256 avec une clé dérivée du hardware (unique par appareil)
+        \item Implémenter un secure element si le budget le permet
+        \item Ne jamais stocker de secrets en plaintext dans la Flash
+    \end{itemize}
+
+    \item \textbf{Supprimer les fonctions dangereuses}
+    \begin{itemize}
+        \item Retirer \texttt{suicide\_JsDlgt} et \texttt{\_otc.crash} du firmware production
+        \item Protéger les fonctions administratives par authentification forte
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Mesures moyen terme}
+
+\begin{enumerate}
+    \item \textbf{Renforcer le protocole SmartConnect}
+    \begin{itemize}
+        \item Utiliser un chiffrement fort (AES-GCM)
+        \item Implémenter un échange de clés Diffie-Hellman éphémère
+    \end{itemize}
+
+    \item \textbf{Sécuriser le contrôle LAN}
+    \begin{itemize}
+        \item Ajouter une authentification par token avec expiration
+        \item Chiffrer les communications avec TLS ou un protocole léger
+    \end{itemize}
+
+    \item \textbf{Remplacer MD5 par SHA-256}
+    \begin{itemize}
+        \item Pour la validation du firmware
+        \item Pour toutes les fonctions de hachage
+    \end{itemize}
+
+    \item \textbf{Implémenter un secure boot}
+    \begin{itemize}
+        \item Signer cryptographiquement tous les firmwares
+        \item Vérifier la signature avant exécution
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Mesures long terme}
+
+\begin{enumerate}
+    \item \textbf{Établir un processus de mise à jour régulier}
+    \item \textbf{Réaliser des audits de sécurité périodiques}
+    \item \textbf{Implémenter un programme de bug bounty}
+    \item \textbf{Former les développeurs aux bonnes pratiques de sécurité IoT}
+\end{enumerate}
+
+\newpage
+
+% ============================================================
+% SECTION 9 : CONCLUSION
+% ============================================================
+\section{Conclusion}
+
+\subsection{Synthèse globale}
+
+L'audit du firmware Xiaomi Yeelight Color Bulb révèle des \textbf{failles de sécurité fondamentales} qui compromettent la triade CIA (Confidentialité, Intégrité, Disponibilité).
+
+Les vulnérabilités les plus critiques sont :
+
+\begin{itemize}
+    \item \textbf{V1 -- OTA via HTTP} : Permet l'injection de firmware malveillant via MITM
+    \item \textbf{V2 -- JTAG non désactivé} : Donne un accès total au système via accès physique
+    \item \textbf{V3 -- WiFi en clair} : Expose les credentials du réseau domestique
+\end{itemize}
+
+Ces failles permettent à un attaquant de :
+
+\begin{itemize}
+    \item Compromettre l'appareil de manière permanente
+    \item Utiliser l'appareil comme point de pivot pour attaquer le réseau
+    \item Exfiltrer les credentials WiFi du propriétaire
+    \item Surveiller ou perturber l'utilisation de l'appareil
+\end{itemize}
+
+\subsection{Risque résiduel}
+
+Même après correction des vulnérabilités identifiées, un risque résiduel subsiste :
+
+\begin{itemize}
+    \item Les appareils déjà déployés peuvent être difficiles à mettre à jour
+    \item Les vulnérabilités hardware (V2, V3) ne peuvent pas être corrigées par firmware
+    \item Le design ``LAN Control non chiffré'' est un choix d'architecture difficile à modifier
+    \item Le firmware de 2017 peut contenir des vulnérabilités non documentées
+\end{itemize}
+
+\subsection{Prochaines étapes recommandées}
+
+\begin{enumerate}
+    \item \textbf{Pour les utilisateurs :}
+    \begin{itemize}
+        \item Isoler les appareils IoT sur un VLAN dédié
+        \item Ne pas utiliser l'appareil sur un réseau contenant des données sensibles
+        \item Surveiller les communications réseau de l'appareil
+        \item Désactiver le ``LAN Control'' si non nécessaire
+    \end{itemize}
+
+    \item \textbf{Pour le fabricant :}
+    \begin{itemize}
+        \item Notifier Xiaomi des vulnérabilités identifiées (responsible disclosure)
+        \item Publier un firmware corrigé avec les recommandations ci-dessus
+        \item Améliorer le processus de développement sécurisé
+    \end{itemize}
+\end{enumerate}
+
+\vspace{1.5cm}
+
+\noindent Genève, le 30 décembre 2025
+
+\vspace{1cm}
+
+\noindent\textbf{L'auditeur :}
+
+\vspace{0.5cm}
+
+\noindent Étudiant HEPIA\\
+Département Technologies de l'Information et de la Communication
+
+\newpage
+
+% ============================================================
+% SECTION 10 : RÉFÉRENCES
+% ============================================================
+\section{Références}
+
+\begin{enumerate}[label={[\arabic*]}]
+    \item OWASP Foundation, ``OWASP IoT Top 10 2018'', 2018. \\
+    \url{https://owasp.org/www-project-internet-of-things/}
+
+    \item LimitedResults, ``Pwn the Yeelight'', octobre 2018. \\
+    \url{https://limitedresults.com/2018/10/pwn-the-yeelight-dirty/}
+
+    \item Yeelight, ``Third-party Control Protocol'', 2017. \\
+    \url{https://www.yeelight.com/en_US/developer}
+
+    \item CVE Details, ``Yeelight Security Vulnerabilities''. \\
+    \url{https://www.cvedetails.com/vulnerability-list/vendor_id-19876/Yeelight.html}
+
+    \item OpenMiHome, ``MiHome Binary Protocol''. \\
+    \url{https://github.com/OpenMiHome/mihome-binary-protocol}
+
+    \item NIST, ``SP 800-183: Networks of Things'', juillet 2016. \\
+    \url{https://csrc.nist.gov/publications/detail/sp/800-183/final}
+
+    \item PTES, ``Penetration Testing Execution Standard''. \\
+    \url{http://www.pentest-standard.org/}
+
+    \item python-miio, ``Python library for Xiaomi devices''. \\
+    \url{https://python-miio.readthedocs.io/}
+\end{enumerate}
+
+\newpage
+
+% ============================================================
+% ANNEXES
+% ============================================================
+\appendix
+\section*{Annexes}
+\addcontentsline{toc}{section}{Annexes}
+
+\subsection*{Annexe A : Informations techniques du firmware}
+\addcontentsline{toc}{subsection}{Annexe A : Informations techniques}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Caractéristique} & \textbf{Valeur} \\
+\midrule
+Fichier & ampoule\_firmware\_marvel.bin \\
+Taille & 312\,284 octets (305 Ko) \\
+MD5 & c2fdb10bfb0501ebfc1c3239cd682f85 \\
+SHA256 & 24f576f43c56c2438a8484e49e59d4240011825313974a7bffe1f735ae711721 \\
+Magic Header & MRVL (Marvell) \\
+SoC & Marvell MW300 (ARM Cortex-M4) \\
+Architecture & ARM Thumb-2 (16 bits) \\
+Date de build & Oct 24 2017 17:16:49 \\
+Produit & yeelink.light.color1 \\
+Entropie moyenne & 0.82 (non chiffré) \\
+Fonctions identifiées & 2001 (radare2) \\
+Fonctions API (JsDlgt) & 48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Annexe B : Commandes d'analyse}
+\addcontentsline{toc}{subsection}{Annexe B : Commandes d'analyse}
+
+\begin{lstlisting}[language=bash, caption=Commandes principales]
+# Identification
+file ampoule_firmware_marvel.bin
+xxd ampoule_firmware_marvel.bin | head -50
+md5sum ampoule_firmware_marvel.bin
+sha256sum ampoule_firmware_marvel.bin
+
+# Analyse binwalk
+binwalk ampoule_firmware_marvel.bin
+binwalk -E ampoule_firmware_marvel.bin
+
+# Extraction strings
+strings ampoule_firmware_marvel.bin | wc -l
+strings ampoule_firmware_marvel.bin | grep -iE "(http|https|update|ota)"
+strings ampoule_firmware_marvel.bin | grep -iE "(password|key|token)"
+strings ampoule_firmware_marvel.bin | grep -iE "(ssl|tls|cert)"
+strings ampoule_firmware_marvel.bin | grep "JsDlgt"
+
+# Analyse radare2
+echo 'e asm.arch=arm
+e asm.bits=16
+aaa
+afl | wc -l' | r2 -q ampoule_firmware_marvel.bin
+
+# Resolution DNS
+nslookup ot.io.mi.com
+\end{lstlisting}
+
+\subsection*{Annexe C : Liste des 48 fonctions API (JsDlgt)}
+\addcontentsline{toc}{subsection}{Annexe C : Fonctions API}
+
+\begin{lstlisting}[caption=Fonctions API exposees]
+adjust_bright_JsDlgt    adjust_color_JsDlgt     adjust_ct_JsDlgt
+config_JsDlgt           config_router_JsDlgt    cron_add_JsDlgt
+cron_del_JsDlgt         cron_get_JsDlgt         get_aging_status_JsDlgt
+get_ota_progress_JsDlgt get_ota_state_JsDlgt    get_prop_JsDlgt
+get_ps_JsDlgt           info_JsDlgt             miio_test_exit_JsDlgt
+miio_test_JsDlgt        ota_JsDlgt              reboot_JsDlgt
+restore_JsDlgt          rpc_test_JsDlgt         set_adjust_JsDlgt
+set_alert_JsDlgt        set_bright_JsDlgt       set_ct_abx_JsDlgt
+set_default_JsDlgt      set_hsv_JsDlgt          set_indicator_JsDlgt
+set_music_JsDlgt        set_name_JsDlgt         set_power_JsDlgt
+set_ps_JsDlgt           set_rgb_JsDlgt          set_scene_JsDlgt
+set_wrgb_JsDlgt         set_xy_JsDlgt           start_cf_JsDlgt
+stop_cf_JsDlgt          stop_diag_mode_JsDlgt   suicide_JsDlgt
+test_JsDlgt             toggle_JsDlgt           wifi_assoc_state_JsDlgt
+xdel_JsDlgt             xget_JsDlgt             xgetKeys_JsDlgt
+xset_JsDlgt             ylk_config_router_JsDlgt
+\end{lstlisting}
+
+\subsection*{Annexe D : Messages d'erreur révélateurs}
+\addcontentsline{toc}{subsection}{Annexe D : Messages d'erreur}
+
+\begin{lstlisting}[caption=Messages faciliant le fingerprinting]
+Error: input buffer overflow
+Panic! heap overflow happened - halt.
+Panic! stack overflow happened with task %s
+http recv error/timeout, %d
+Unable to read data on http session: %d
+Firmware verification failed with code %d
+AES block size wrong. Cannot encrypt
+AES block size wrong. Cannot decrypt
+\end{lstlisting}
+
+\subsection*{Annexe E : Protocole JSON-RPC miIO}
+\addcontentsline{toc}{subsection}{Annexe E : Protocole miIO}
+
+\begin{lstlisting}[caption=Exemples de messages JSON-RPC]
+# Requetes
+{"method":"miIO.rpc_from","params":{}}
+{"method":"_otc.login","params":{}}
+{"method":"_otc.crash","params":["%s"]}
+{"method":"event.dev_is_reset","params":""}
+{"retry":3,"timeout":2000,"method":"props","params":{}}
+
+# Reponses
+{"id":%u,"result":0}
+{"id":%u,"error":{"code":%d,"message":"%s"}}
+\end{lstlisting}
+
+\subsection*{Annexe F : Serveurs et IPs identifiés}
+\addcontentsline{toc}{subsection}{Annexe F : Serveurs et IPs}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Domaine/IP} & \textbf{Résolution} & \textbf{Usage} \\
+\midrule
+ot.io.mi.com & 20.47.118.125 & Serveur OTA principal \\
+ott.io.mi.com & -- & Serveur OTT \\
+.mi-img.com & -- & CDN firmwares \\
+.xiaomi.com & -- & Domaine Xiaomi \\
+118.190.11.209 & Hardcodé & Serveur Xiaomi \\
+8.8.8.8 & Hardcodé & DNS Google \\
+239.255.255.250 & Multicast & SSDP Discovery \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

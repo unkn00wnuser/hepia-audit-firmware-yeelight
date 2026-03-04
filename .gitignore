@@ -1,0 +1,9 @@
+*.aux
+*.log
+*.out
+*.toc
+*.bin
+*.extracted/
+.DS_Store
+.claude/
+CLAUDE.md
